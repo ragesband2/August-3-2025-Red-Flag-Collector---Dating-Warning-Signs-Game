@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Red Flag Collector - Dating Warning Signs Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            color: white;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .game-container {
+            width: 800px;
+            height: 600px;
+            position: relative;
+            border: 3px solid #e94560;
+            border-radius: 10px;
+            overflow: hidden;
+            background: rgba(0, 0, 0, 0.7);
+            box-shadow: 0 0 20px rgba(233, 69, 96, 0.5);
+        }
+
+        .game-header {
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #e94560;
+        }
+
+        .game-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #e94560;
+            text-shadow: 0 0 5px rgba(233, 69, 96, 0.7);
+        }
+
+        .game-stats {
+            display: flex;
+            gap: 20px;
+        }
+
+        .stat {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .game-area {
+            position: relative;
+            width: 100%;
+            height: calc(100% - 60px);
+            overflow: hidden;
+        }
+
+        .player {
+            position: absolute;
+            bottom: 20px;
+            width: 60px;
+            height: 60px;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="30" r="20" fill="%23f5f5f5"/><path d="M50,50 C30,50 20,70 20,90 L80,90 C80,70 70,50 50,50" fill="%23f5f5f5"/></svg>') no-repeat center center;
+            background-size: contain;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            transition: left 0.1s ease-out;
+        }
+
+        .flag {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 14px;
+            animation: fall linear;
+        }
+
+        .red-flag {
+            background: radial-gradient(circle, #ff4d4d, #e94560);
+            box-shadow: 0 0 10px rgba(233, 69, 96, 0.7);
+        }
+
+        .green-flag {
+            background: radial-gradient(circle, #4dff4d, #2e7d32);
+            box-shadow: 0 0 10px rgba(46, 125, 50, 0.7);
+        }
+
+        @keyframes fall {
+            from {
+                top: -50px;
+            }
+            to {
+                top: 100%;
+            }
+        }
+
+        .game-over, .level-complete, .start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .game-over h2, .level-complete h2, .start-screen h2 {
+            font-size: 36px;
+            margin-bottom: 20px;
+            color: #e94560;
+        }
+
+        .level-complete h2 {
+            color: #2e7d32;
+        }
+
+        .game-over p, .level-complete p, .start-screen p {
+            font-size: 18px;
+            margin-bottom: 30px;
+            text-align: center;
+            max-width: 80%;
+        }
+
+        button {
+            background: #e94560;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 18px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #c13651;
+        }
+
+        .level-complete button {
+            background: #2e7d32;
+        }
+
+        .level-complete button:hover {
+            background: #1b5e20;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .heart {
+            color: #e94560;
+            font-size: 20px;
+        }
+
+        .ai-voice {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            border-radius: 5px;
+            max-width: 300px;
+            font-size: 14px;
+            border-left: 3px solid #e94560;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+        .ai-voice.show {
+            opacity: 1;
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            font-size: 12px;
+            opacity: 0.7;
+        }
+
+        .level-indicator {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 18px;
+            font-weight: bold;
+            color: #e94560;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 5px 15px;
+            border-radius: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <div class="game-title">Red Flag Collector</div>
+            <div class="game-stats">
+                <div class="stat">
+                    <span>Lives:</span>
+                    <span id="lives">
+                        <span class="heart">❤️</span>
+                        <span class="heart">❤️</span>
+                        <span class="heart">❤️</span>
+                    </span>
+                </div>
+                <div class="stat">
+                    <span>Score:</span>
+                    <span id="score">0</span>
+                </div>
+                <div class="stat">
+                    <span>Red Flags:</span>
+                    <span id="flags-collected">0</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="game-area" id="game-area">
+            <div class="level-indicator" id="level-indicator">Level 1</div>
+            <div class="player" id="player"></div>
+            <div class="ai-voice" id="ai-voice"></div>
+            <div class="controls">Use ← → arrow keys or A/D to move</div>
+        </div>
+        
+        <div class="start-screen" id="start-screen">
+            <h2>Red Flag Collector</h2>
+            <p>Collect red flags (dating warning signs) and avoid green flags (good signs)!<br>
+            Each red flag collected gives you points. Green flags will cost you lives.<br>
+            Complete all 100 levels to win the game!</p>
+            <button id="start-btn">Start Game</button>
+        </div>
+        
+        <div class="game-over hidden" id="game-over">
+            <h2>Game Over</h2>
+            <p id="game-over-message">You've run out of lives! Your ex couldn't move on and now you're stuck in the past.</p>
+            <p>Final Score: <span id="final-score">0</span></p>
+            <button id="restart-btn">Play Again</button>
+        </div>
+        
+        <div class="level-complete hidden" id="level-complete">
+            <h2>Level Complete!</h2>
+            <p id="level-complete-message">You've collected all the red flags in this level!</p>
+            <button id="next-level-btn">Next Level</button>
+        </div>
+    </div>
+
+    <script>
+        // Game variables
+        let gameArea = document.getElementById('game-area');
+        let player = document.getElementById('player');
+        let livesDisplay = document.getElementById('lives');
+        let scoreDisplay = document.getElementById('score');
+        let flagsCollectedDisplay = document.getElementById('flags-collected');
+        let aiVoice = document.getElementById('ai-voice');
+        let levelIndicator = document.getElementById('level-indicator');
+        
+        let startScreen = document.getElementById('start-screen');
+        let gameOverScreen = document.getElementById('game-over');
+        let levelCompleteScreen = document.getElementById('level-complete');
+        let startBtn = document.getElementById('start-btn');
+        let restartBtn = document.getElementById('restart-btn');
+        let nextLevelBtn = document.getElementById('next-level-btn');
+        
+        let playerPosition = 50; // percentage from left
+        let lives = 3;
+        let score = 0;
+        let flagsCollected = 0;
+        let level = 1;
+        let gameActive = false;
+        let flags = [];
+        let flagSpeed = 2;
+        let flagSpawnRate = 1000; // milliseconds
+        let flagsToCollect = 5; // flags needed to complete level
+        let flagsInLevel = 0;
+        
+        // Red flag content (dating warning signs)
+        const redFlags = [
+            "Ex", "Move On", "Third Wheel", "Rebound", "Break Up", "No Commitment",
+            "Gaslighting", "Love Bombing", "Ghosting", "Breadcrumbing", "Stashing",
+            "Cheating", "Lying", "Manipulation", "Controlling", "Jealousy", "Negging",
+            "Invalidation", "Disrespect", "No Boundaries", "Hot & Cold", "Breadcrumbing",
+            "Emotionally Unavailable", "Narcissist", "Player", "Secretive", "Inconsistent",
+            "Blameshift", "Victim Complex", "No Accountability", "No Communication",
+            "Disregards Feelings", "No Empathy", "Selfish", "Immature", "Irresponsible",
+            "No Future Plans", "Avoids Labels", "Still on Dating Apps", "No Effort",
+            "Flirts with Others", "Compares to Exes", "Too Clingy", "Too Distant",
+            "Never Apologizes", "Always Right", "Picks Fights", "Silent Treatment",
+            "Overly Critical", "Judgmental", "Rude", "Impatient", "Angry Outbursts",
+            "Passive Aggressive", "Mood Swings", "Unreliable", "Flaky", "Cancel Last Minute",
+            "No Ambition", "No Goals", "Lazy", "Messy", "Poor Hygiene", "Bad Manners",
+            "Rude to Staff", "Entitled", "Cheap", "Bad with Money", "Debt", "No Job",
+            "Lives with Parents", "No Car", "Far Distance", "Different Values", "No Chemistry",
+            "No Attraction", "Bad Kisser", "Bad in Bed", "Kinks Don't Match", "Different Sex Drive",
+            "Wants Kids/No Kids", "Religious Differences", "Political Differences", "Family Issues",
+            "Ex Drama", "Baby Mama/Daddy Drama", "Friends Don't Like", "Hidden Past", "Criminal Record",
+            "Addiction", "Mental Health Issues", "Refuses Therapy", "No Self-Awareness", "No Growth",
+            "Stuck in Past", "Can't Get Over Ex", "Still Loves Ex", "Talks About Ex", "Compares to Ex",
+            "Not Over Ex", "Ex Still Around", "Ex is Friend", "Ex is Best Friend", "Ex is Roommate",
+            "Ex is Co-worker", "Ex is Neighbor", "Ex is in Same Social Circle", "Ex is Family Friend",
+            "Ex is Boss", "Ex is Client", "Ex is Teacher", "Ex is Doctor", "Ex is Lawyer"
+        ];
+        
+        // Green flag content (good signs)
+        const greenFlags = [
+            "Loyal", "Honest", "Communicates", "Respects", "Supportive", "Kind",
+            "Generous", "Patient", "Understanding", "Empathetic", "Reliable",
+            "Consistent", "Trustworthy", "Mature", "Responsible", "Ambitious",
+            "Hardworking", "Funny", "Smart", "Creative", "Adventurous", "Spontaneous",
+            "Romantic", "Affectionate", "Passionate", "Good Listener", "Good Kisser",
+            "Good in Bed", "Good Cook", "Clean", "Organized", "Handy", "Handsome",
+            "Beautiful", "Charming", "Confident", "Humble", "Modest", "Grateful",
+            "Positive", "Optimistic", "Happy", "Fun", "Exciting", "Interesting",
+            "Well-traveled", "Well-read", "Well-spoken", "Well-dressed", "Well-mannered",
+            "Well-educated", "Well-rounded", "Well-adjusted", "Well-balanced", "Calm",
+            "Peaceful", "Relaxed", "Easy-going", "Flexible", "Adaptable", "Open-minded",
+            "Non-judgmental", "Accepting", "Tolerant", "Inclusive", "Diverse", "Cultured",
+            "Sophisticated", "Classy", "Elegant", "Refined", "Polished", "Poised",
+            "Graceful", "Athletic", "Fit", "Healthy", "Active", "Outdoorsy", "Nature Lover",
+            "Animal Lover", "Kid Friendly", "Family Oriented", "Family Values", "Traditional",
+            "Modern", "Progressive", "Liberal", "Conservative", "Moderate", "Centrist",
+            "Independent", "Self-sufficient", "Self-reliant", "Self-assured", "Self-confident",
+            "Self-aware", "Self-reflective", "Self-improving", "Self-developing", "Self-actualizing"
+        ];
+        
+        // Sound effects
+        const sounds = {
+            collect: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSp+zvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT'),
+            loseLife: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSp+zvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT'),
+            gameOver: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSp+zvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT'),
+            levelComplete: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSp+zvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT')
+        };
+        
+        // Initialize game
+        function init() {
+            startBtn.addEventListener('click', startGame);
+            restartBtn.addEventListener('click', restartGame);
+            nextLevelBtn.addEventListener('click', nextLevel);
+            
+            // Player controls
+            document.addEventListener('keydown', (e) => {
+                if (!gameActive) return;
+                
+                if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                    movePlayer(-5);
+                } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                    movePlayer(5);
+                }
+            });
+        }
+        
+        // Start game
+        function startGame() {
+            startScreen.classList.add('hidden');
+            resetGame();
+            gameActive = true;
+            showAIVoice("Welcome to Red Flag Collector! Collect red flags and avoid green flags. Good luck!");
+            spawnFlags();
+            updateGameArea();
+        }
+        
+        // Reset game
+        function resetGame() {
+            lives = 3;
+            score = 0;
+            flagsCollected = 0;
+            level = 1;
+            flagsInLevel = 0;
+            playerPosition = 50;
+            flagSpeed = 2;
+            flagSpawnRate = 1000;
+            flagsToCollect = 5;
+            
+            updateDisplay();
+            updatePlayerPosition();
+            levelIndicator.textContent = `Level ${level}`;
+            
+            // Clear any existing flags
+            flags.forEach(flag => {
+                if (flag.element && flag.element.parentNode) {
+                    flag.element.parentNode.removeChild(flag.element);
+                }
+            });
+            flags = [];
+        }
+        
+        // Restart game
+        function restartGame() {
+            gameOverScreen.classList.add('hidden');
+            resetGame();
+            gameActive = true;
+            showAIVoice("Let's try again! Collect red flags and avoid green flags.");
+            spawnFlags();
+            updateGameArea();
+        }
+        
+        // Next level
+        function nextLevel() {
+            levelCompleteScreen.classList.add('hidden');
+            level++;
+            flagsInLevel = 0;
+            
+            // Increase difficulty
+            flagSpeed += 0.5;
+            flagSpawnRate = Math.max(300, flagSpawnRate - 50);
+            flagsToCollect = Math.min(10, flagsToCollect + 1);
+            
+            updateDisplay();
+            levelIndicator.textContent = `Level ${level}`;
+            gameActive = true;
+            showAIVoice(`Level ${level}! Things are getting harder. Watch out for more green flags!`);
+            spawnFlags();
+            updateGameArea();
+        }
+        
+        // Move player
+        function movePlayer(direction) {
+            playerPosition += direction;
+            playerPosition = Math.max(5, Math.min(95, playerPosition));
+            updatePlayerPosition();
+        }
+        
+        // Update player position
+        function updatePlayerPosition() {
+            player.style.left = `${playerPosition}%`;
+        }
+        
+        // Update display
+        function updateDisplay() {
+            // Update lives
+            let heartsHTML = '';
+            for (let i = 0; i < lives; i++) {
+                heartsHTML += '<span class="heart">❤️</span>';
+            }
+            livesDisplay.innerHTML = heartsHTML;
+            
+            // Update score
+            scoreDisplay.textContent = score;
+            
+            // Update flags collected
+            flagsCollectedDisplay.textContent = flagsCollected;
+        }
+        
+        // Spawn flags
+        function spawnFlags() {
+            if (!gameActive) return;
+            
+            const flag = document.createElement('div');
+            flag.classList.add('flag');
+            
+            // Randomly decide if it's a red or green flag (70% red, 30% green)
+            const isRedFlag = Math.random() < 0.7;
+            
+            if (isRedFlag) {
+                flag.classList.add('red-flag');
+                const randomFlag = redFlags[Math.floor(Math.random() * redFlags.length)];
+                flag.textContent = randomFlag;
+                flag.dataset.type = 'red';
+            } else {
+                flag.classList.add('green-flag');
+                const randomFlag = greenFlags[Math.floor(Math.random() * greenFlags.length)];
+                flag.textContent = randomFlag;
+                flag.dataset.type = 'green';
+            }
+            
+            // Random horizontal position
+            const position = Math.random() * 90 + 5; // 5% to 95%
+            flag.style.left = `${position}%`;
+            
+            // Set animation duration based on flag speed
+            flag.style.animationDuration = `${5 / flagSpeed}s`;
+            
+            gameArea.appendChild(flag);
+            
+            // Add to flags array
+            flags.push({
+                element: flag,
+                type: flag.dataset.type,
+                position: position,
+                collected: false
+            });
+            
+            // Remove flag when animation ends
+            flag.addEventListener('animationend', () => {
+                if (flag.parentNode) {
+                    flag.parentNode.removeChild(flag);
+                }
+                flags = flags.filter(f => f.element !== flag);
+            });
+            
+            // Schedule next flag
+            setTimeout(spawnFlags, flagSpawnRate);
+        }
+        
+        // Update game area
+        function updateGameArea() {
+            if (!gameActive) return;
+            
+            // Check for collisions
+            flags.forEach(flag => {
+                if (flag.collected) return;
+                
+                const flagRect = flag.element.getBoundingClientRect();
+                const playerRect = player.getBoundingClientRect();
+                
+                // Simple collision detection
+                if (
+                    flagRect.left < playerRect.right &&
+                    flagRect.right > playerRect.left &&
+                    flagRect.top < playerRect.bottom &&
+                    flagRect.bottom > playerRect.top
+                ) {
+                    // Collision detected
+                    flag.collected = true;
+                    
+                    if (flag.type === 'red') {
+                        // Collected red flag
+                        score += 10;
+                        flagsCollected++;
+                        flagsInLevel++;
+                        sounds.collect.play();
+                        showAIVoice("Good catch! That's a definite red flag.");
+                        
+                        // Check if level complete
+                        if (flagsInLevel >= flagsToCollect) {
+                            levelComplete();
+                        }
+                    } else {
+                        // Collected green flag
+                        lives--;
+                        sounds.loseLife.play();
+                        showAIVoice("Oh no! That's a green flag. You lost a life!");
+                        
+                        if (lives <= 0) {
+                            gameOver();
+                        }
+                    }
+                    
+                    // Remove flag
+                    if (flag.element.parentNode) {
+                        flag.element.parentNode.removeChild(flag.element);
+                    }
+                    flags = flags.filter(f => f !== flag);
+                    
+                    updateDisplay();
+                }
+            });
+            
+            requestAnimationFrame(updateGameArea);
+        }
+        
+        // Show AI voice message
+        function showAIVoice(message) {
+            aiVoice.textContent = message;
+            aiVoice.classList.add('show');
+            
+            // Use speech synthesis if available
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(message);
+                utterance.rate = 1.0;
+                utterance.pitch = 1.0;
+                utterance.volume = 0.8;
+                speechSynthesis.speak(utterance);
+            }
+            
+            // Hide after 3 seconds
+            setTimeout(() => {
+                aiVoice.classList.remove('show');
+            }, 3000);
+        }
+        
+        // Game over
+        function gameOver() {
+            gameActive = false;
+            sounds.gameOver.play();
+            document.getElementById('final-score').textContent = score;
+            
+            // Random game over message
+            const messages = [
+                "You've run out of lives! Your ex couldn't move on and now you're stuck in the past.",
+                "Game Over! You became a third wheel in your own relationship.",
+                "Too many green flags! Your rebound relationship turned into a disaster.",
+                "Game Over! You couldn't collect enough red flags to see the warning signs.",
+                "Game Over! You ignored the red flags and now you're stuck in a break up game."
+            ];
+            
+            document.getElementById('game-over-message').textContent = messages[Math.floor(Math.random() * messages.length)];
+            gameOverScreen.classList.remove('hidden');
+        }
+        
+        // Level complete
+        function levelComplete() {
+            gameActive = false;
+            sounds.levelComplete.play();
+            
+            // Random level complete message
+            const messages = [
+                "You've collected all the red flags in this level! Time to move on to the next one.",
+                "Level complete! You've successfully identified all the warning signs.",
+                "Great job! You avoided the third wheels and collected all the red flags.",
+                "Level complete! You're getting better at spotting the red flags.",
+                "Congratulations! You've mastered this level of the break up games."
+            ];
+            
+            document.getElementById('level-complete-message').textContent = messages[Math.floor(Math.random() * messages.length)];
+            levelCompleteScreen.classList.remove('hidden');
+        }
+        
+        // Initialize the game
+        init();
+    </script>
+</body>
+</html>
